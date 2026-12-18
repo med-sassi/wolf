@@ -1,0 +1,30 @@
+import assert from'node:assert/strict';import{ROLES}from'../www/js/roles.js';import*as E from'../www/js/engine.js';
+let n=0;const ok=(name,f)=>{f();n++;console.log('✓',name)};
+const seeded=s=>()=>(s=(s*1664525+1013904223)%4294967296)/4294967296;
+ok('role DB integrity',()=>{const ids=new Set();for(const r of ROLES){assert(!ids.has(r.id),'dup '+r.id);ids.add(r.id);
+ for(const l of['fr','en','ar'])assert(r.names[l],r.id+' name '+l);assert(['village','wolves','solo'].includes(r.team));assert(['official','expansion','community'].includes(r.src));
+ assert(r.desc&&r.ic&&r.exp);assert(r.prio===null||typeof r.prio==='number')}
+ for(const id of['villageois','ancien','voyante','voyante-bavarde','protecteur','salvateur','sorciere','chasseur','cupidon','petite-fille','idiot','bouc','corbeau','renard','montreur','chevalier','chien-loup','loup-garou','grand-mechant-loup','infect','loup-bavard','loup-blanc','loup-noir','ange','flute','assassin','enfant-sauvage','voleur','soeurs','freres'])assert(ids.has(id),'missing '+id)});
+ok('community variants never marked official',()=>{for(const id of['protecteur','voyante-bavarde','loup-bavard','loup-noir','assassin'])assert.equal(ROLES.find(r=>r.id===id).src,'community')});
+ok('every preset valid for 4..40 players',()=>{for(const p of E.PRESETS)for(let c=4;c<=40;c++)for(let k=0;k<20;k++){
+ const map=E.presetMap(p,c,ROLES,seeded(c*31+k)),v=E.validate({players:Array.from({length:c},(_,i)=>'P'+i),map,rules:{unique:true}},ROLES);
+ assert.deepEqual(v.errors,[],`${p} n=${c} ${JSON.stringify(map)}`)}});
+ok('validation catches problems',()=>{const pl=Array.from({length:6},(_,i)=>'P'+i),V=m=>E.validate({players:pl,map:m,rules:{unique:true}},ROLES).errors.map(e=>e.c);
+ assert(V({villageois:6}).includes('wolf'));assert(V({'loup-garou':1,villageois:4}).includes('count'));assert(V({'loup-garou':1,voyante:2,villageois:3}).includes('dup'));
+ assert(V({'loup-garou':1,soeurs:1,villageois:4}).includes('min'));assert.deepEqual(V({'loup-garou':1,soeurs:2,villageois:3}),[]);
+ assert(E.validate({players:['A','a','C','D'],map:{'loup-garou':1,villageois:3},rules:{unique:true}},ROLES).errors.some(e=>e.c==='dupname'));
+ assert(E.validate({players:['A','B','C'],map:{'loup-garou':1,villageois:2},rules:{}},ROLES).errors.some(e=>e.c==='few'))});
+ok('assign keeps role counts and shuffles',()=>{const map={'loup-garou':2,voyante:1,villageois:5},ps=E.assign(Array.from({length:8},(_,i)=>'P'+i),map);
+ const c={};ps.forEach(p=>c[p.role]=(c[p.role]||0)+1);assert.deepEqual(c,map);assert(ps.every(p=>p.alive))});
+const game=(roles,turn=1)=>({turn,order:null,players:roles.map((r,i)=>({id:i,name:'P'+i,role:r,alive:true}))});
+ok('night sequence is dynamic and ordered',()=>{const s=E.nightSequence(game(['villageois','sorciere','loup-garou','voyante','cupidon','salvateur']),ROLES).map(x=>x.role);
+ assert.deepEqual(s,['cupidon','salvateur','voyante','loup-garou','sorciere'])});
+ok('first-night-only roles skip later nights',()=>{const g=game(['cupidon','loup-garou','voyante'],2);assert.deepEqual(E.nightSequence(g,ROLES).map(x=>x.role),['voyante','loup-garou'])});
+ok('no wolves → no wolf step; roles absent → absent',()=>{assert(!E.nightSequence(game(['villageois','villageois']),ROLES).length)});
+ok('dead holders flagged, not removed',()=>{const g=game(['voyante','loup-garou','villageois']);g.players[0].alive=false;const s=E.nightSequence(g,ROLES);assert.equal(s[0].role,'voyante');assert(s[0].dead)});
+ok('moderator manual order overrides priority',()=>{const g=game(['voyante','loup-garou','sorciere']);g.order=['sorciere','loup-garou','voyante'];assert.deepEqual(E.nightSequence(g,ROLES).map(x=>x.role),g.order)});
+ok('victory indicator',()=>{const P=(...r)=>r.map((x,i)=>({role:x[0],alive:x[1]!==false,id:i}));
+ assert.equal(E.victory(P(['villageois'],['loup-garou',false]),ROLES),'village');assert.equal(E.victory(P(['villageois',false],['loup-garou']),ROLES),'wolves');
+ assert.equal(E.victory(P(['villageois'],['loup-garou']),ROLES),null);assert.equal(E.victory(P(['villageois'],['loup-garou',false],['assassin']),ROLES),null);
+ assert.equal(E.victory(P(['villageois',false],['loup-garou',false],['assassin']),ROLES),'solo')});
+console.log(`\n${n} test groups passed`);

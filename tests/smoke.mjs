@@ -1,0 +1,26 @@
+import 'fake-indexeddb/auto';import{JSDOM}from'jsdom';
+const dom=new JSDOM('<!doctype html><body><div id="app"></div></body>',{url:'http://localhost/',pretendToBeVisual:true});
+for(const k of['window','document','location','navigator','localStorage','alert','confirm','prompt','Blob','URL','HTMLElement'])try{globalThis[k]=dom.window[k]}catch{Object.defineProperty(globalThis,k,{value:dom.window[k],configurable:true})}
+globalThis.scrollTo=()=>{};globalThis.scrollY=0;dom.window.scrollTo=()=>{};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let prompts=['My preset'];globalThis.prompt=()=>prompts.shift();globalThis.confirm=()=>true;
+const docL={};const add=document.addEventListener.bind(document);
+await import('/home/claude/wolfapp/www/js/app.js');await sleep(300);
+const app=()=>document.querySelector('#app').innerHTML,go=async h=>{location.hash=h;await sleep(150)},clk=async s=>{document.querySelector(s).click();await sleep(150)};
+const chg=async(s,v)=>{const e=document.querySelector(s);if(v!==undefined)e.value=v;e.dispatchEvent(new dom.window.Event('change',{bubbles:true}));await sleep(150)};
+const ok=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('✓',m)};
+ok(app().includes('WOLF'),'home renders');
+await go('#/roles');ok(document.querySelectorAll('#rl .card').length>=30,'role collection lists roles');
+const q=document.querySelector('#q');q.value='fox';q.dispatchEvent(new dom.window.Event('input',{bubbles:true}));ok(document.querySelectorAll('#rl .card').length===1,'search filters');
+q.value='';q.dispatchEvent(new dom.window.Event('input',{bubbles:true}));await clk('[data-k=src][data-v=community]');ok([...document.querySelectorAll('#rl .card')].length===5,'community filter = 5');
+await go('#/role/renard');ok(app().includes('Fox'),'role detail');
+await go('#/new');await clk('[data-id=roles][data-a=nt]');ok(app().includes('Seer'),'roles tab');
+await clk('[data-a=savep]');await go('#/presets');ok(app().includes('My preset'),'preset saved');
+await go('#/new');await clk('[data-a=go]');ok(location.hash==='#/dash'&&app().includes('🌙'),'game starts → dashboard');
+await clk('[data-a=show]');await clk('[data-a=tog][data-i="0"]');ok(document.querySelector('.card.dead'),'eliminate player');
+await clk('[data-a=dt][data-id=night]');ok(document.querySelectorAll('[data-a=nd]').length>=3,'night sequence rendered');
+await clk('[data-a=nx]');ok(app().includes('☀️'),'phase → day');
+await clk('[data-a=dt][data-id=players]');await chg('[data-a=crole][data-i="1"]','voleur');await clk('[data-a=dt][data-id=log]');ok(app().includes('Thief'),'role change logged');
+await sleep(100);location.reload&&0;
+await clk('[data-a=fin]');ok(location.hash==='#/history'&&app().includes('Winner'),'end game → history');
+await go('#/settings');await chg('[data-a=lang]','ar');ok(document.documentElement.dir==='rtl'&&app().includes('الإعدادات'),'Arabic RTL');
+console.log('smoke done');process.exit(process.exitCode||0);
