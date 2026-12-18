@@ -24,6 +24,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx cap sync android
+      - name: Repair Cordova helper files
+        run: |
+          D=android/capacitor-cordova-android-plugins
+          mkdir -p $D
+          if [ ! -f $D/cordova.variables.gradle ]; then
+            printf "ext {\n  cdvMinSdkVersion = 24\n  cdvPluginPostBuildExtras = []\n  cordovaConfig = [:]\n}\n" > $D/cordova.variables.gradle
+          fi
+          sed -i "s/for (def func : cdvPluginPostBuildExtras)/for (def func : (project.hasProperty('cdvPluginPostBuildExtras') ? cdvPluginPostBuildExtras : []))/" $D/build.gradle
+          cat $D/build.gradle | tail -8
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
