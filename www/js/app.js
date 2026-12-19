@@ -65,8 +65,8 @@ function startGame(){const d=S.d,names=d.players.map(p=>p.trim());
  S.game={id:'g'+Date.now(),status:'active',created:Date.now(),players:E.assign(names,d.map),rules:{...d.rules},phase:'night',turn:1,order:null,done:{},log:[]};
  lg(t('ev_start'));sg();location.hash='#/dash'}
 async function exportBackup(){const name='wolf-backup-'+new Date().toISOString().slice(0,10)+'.json',json=JSON.stringify(await DB.dump());
- const FS=plug('Filesystem'),SH=plug('Share');
- if(FS&&SH){try{const r=await FS.writeFile({path:name,data:json,directory:'CACHE',encoding:'utf8'});await SH.share({title:name,dialogTitle:name,url:r.uri});return}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return}}
+ const SH=plug('Share');
+ if(SH){try{await SH.share({title:name,text:json,dialogTitle:name});return}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return}}
  const u=document.createElement('a');u.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));u.download=name;u.click()}
 function backButton(){const A=plug('App');if(!A)return;
  A.addListener('backButton',()=>{const h=location.hash;if(!h||h==='#/'||h==='#')return A.exitApp();if(h==='#/dash')location.hash='#/';else if(history.length>1)history.back();else location.hash='#/'})}
