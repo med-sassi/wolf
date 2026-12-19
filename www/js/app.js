@@ -17,12 +17,14 @@ async function load(){await DB.open();
  S.game=g.find(x=>x.status==='active')||null;S.hist=g.filter(x=>x.status==='finished').sort((a,b)=>b.ended-a.ended)}
 const hdr=(title,back=true)=>`<div class="top">${back?'<a class="bk" href="#/">←</a>':''}<h1>${title}</h1></div>`;
 const badge=r=>`<span class="badge ${TC[r.team]}">${t(r.team)}</span> <span class="badge s-${r.src}">${t(r.src)}</span>`;
-function home(){const fan=['voyante','sorciere','loup-garou','chasseur','cupidon'].map((id,i)=>`<div class="fan f${i}">${tile(S.rb[id],74)}</div>`).join('');
- const mc=(h,ic,k,n='')=>`<a class="mc" href="${h}">${ico(ic,26)}<b>${t(k)}</b>${n?`<small>${n}</small>`:''}</a>`;
- return`<div class="hero2"><div class="moon"></div><div class="lg"><img src="logo.png" alt="WOLF"></div><h1 class="wm">WOLF</h1><p class="tag">${t('sub')}</p></div><div class="fanrow">${fan}</div>
- ${S.game?`<a class="btn big" href="#/dash">${ico('play',22)} ${t('cont')} <small>${S.game.players.length} ${t('players')}</small></a>`:''}
+const VIL='<svg class="vil" viewBox="0 0 400 70" preserveAspectRatio="none"><path fill="#060608" d="M0 70V50L16 36 32 50V44H48V30L60 16 72 30V46H92L106 32 120 46V38H138V8L142 2 146 8V38H164V48L184 34 204 48V40H226L240 26 254 40V52H272L290 36 308 52V46H330L344 30 358 46V50H376L390 38 400 50V70Z"/><g fill="#e8b84a" opacity=".85"><rect x="24" y="50" width="4" height="5"/><rect x="100" y="48" width="4" height="5"/><rect x="141" y="20" width="3" height="5"/><rect x="196" y="50" width="4" height="5"/><rect x="284" y="50" width="4" height="5"/><rect x="352" y="48" width="4" height="5"/></g></svg>';
+function home(){const ids=S.roles.map(r=>r.id),mq=[...ids,...ids].map(id=>`<div class="mi">${tile(S.rb[id],104)}</div>`).join('');
+ const mc=(h,ic,k,n='')=>`<a class="mc" href="${h}">${ico(ic,26)}<b>${t(k)}</b>${n!==''?`<small>${n}</small>`:''}</a>`;
+ return`<div class="hero3"><div class="stars"></div><div class="moon2"></div><div class="lg"><img src="logo.png" alt="WOLF"></div><h1 class="wm">WOLF</h1><p class="tag">${t('sub')}</p>${VIL}</div>
+ <div class="mq"><div class="mqt">${mq}</div></div>
+ ${S.game?`<a class="btn big" href="${S.game.deal?'#/deal':'#/dash'}">${ico('play',22)} ${t('cont')} <small>${S.game.players.length} ${t('players')}</small></a>`:''}
  <a class="btn ${S.game?'g':'big'}" href="#/new">${ico('plus',22)} ${t('new')}</a>
- <div class="mg">${mc('#/roles','roles','roles',S.roles.length)}${mc('#/presets','presets','presets')}${mc('#/history','history','history',S.hist.length||'')}${mc('#/settings','settings','settings')}</div><p class="mu" style="text-align:center;margin-top:18px">v1.0.3</p>`}
+ <div class="mg">${mc('#/roles','cards','roles',S.roles.length)}${mc('#/presets','presets','presets')}${mc('#/history','history','history',S.hist.length)}${mc('#/settings','settings','settings')}</div><p class="mu" style="text-align:center;margin-top:18px">v1.0.4</p>`}
 function errs(){const v=E.validate(S.d,S.roles);return{v,html:v.errors.map(e=>`<div class="err">! ${t('e_'+e.c,...(e.a||[]))}</div>`).join('')+v.warnings.map(e=>`<div class="wrn">• ${t('w_'+e.c)}</div>`).join('')}}
 function newGame(){const d=S.d,{v,html}=errs(),tab=S.nt;
  const tabs=['players','roles','rules'].map(k=>`<span role="button" class="${tab===k?'on':''}" data-a="nt" data-id="${k}">${t(k)}</span>`).join('');let body='';
@@ -41,13 +43,20 @@ const match=r=>{const q=S.q.toLowerCase(),f=S.f;
 const fillRoles=()=>{const l=S.roles.filter(match);$('#rl').innerHTML=l.length?`<div class="grid">${l.map(r=>`<a href="#/role/${r.id}" class="card rc t-${r.team}">${tile(r,150)}<b>${esc(rn(r.id))}</b><span><span class="badge ${TC[r.team]}">${t(r.team)}</span> <span class="badge s-${r.src}">${t(r.src)}</span></span></a>`).join('')}</div>`:`<p class="mu">${t('empty')}</p>`};
 function rolesView(){const chip=(k,v,l)=>`<span class="chip ${S.f[k]===v?'on':''}" data-a="f" data-k="${k}" data-v="${v}">${l}</span>`;
  return hdr(t('roles'))+`<input id="q" data-a="q" placeholder="${t('search')}" value="${esc(S.q)}"><div class="chips">${['village','wolves','solo'].map(v=>chip('team',v,t(v))).join('')}</div>
- <div class="chips">${['official','expansion','community'].map(v=>chip('src',v,t(v))).join('')}</div><div class="chips">${[['night','nightF'],['day','dayF'],['passive','passiveF']].map(([v,k])=>chip('kind',v,t(k))).join('')}</div><small>${t('nonote')}</small><div id="rl"></div>`}
+ <div class="chips">${[...new Set(S.roles.map(r=>r.src))].map(v=>chip('src',v,t(v))).join('')}</div><div class="chips">${[['night','nightF'],['day','dayF'],['passive','passiveF']].map(([v,k])=>chip('kind',v,t(k))).join('')}</div><small>${t('nonote')}</small><div id="rl"></div>`}
 function roleView(id){const r=S.rb[id];if(!r)return hdr('?')+`<p>${t('empty')}</p>`;
  const row=(k,v)=>v?`<div class="card row"><small class="grow">${t(k)}</small><span>${esc(v)}</span></div>`:'';
  return hdr(esc(rn(id)))+`<div class="detail">${tile(r,190)}<h2 class="dn">${esc(rn(id))}</h2><p>${badge(r)}</p><p class="mu">${esc(r.names.fr)} · ${esc(r.names.en)} · ${esc(r.names.ar)}</p></div>
  <div class="card">${esc(r.desc)}</div>${row('alt',r.alt.join(', '))}${row('edition',r.exp)}${row('cat',r.cat)}${row('nprio',r.prio==null?'—':r.prio+(r.first?' ('+t('first')+')':''))}${row('uses',r.uses?String(r.uses):t('unl'))}${row('deathb',r.death)}${r.min>1?row('players','×'+r.min):''}`}
 function presetsView(){return hdr(t('presets'))+`<h2>${t('builtin')}</h2>`+E.PRESETS.map(k=>`<button class="btn g" data-a="bp" data-id="${k}">${t(k)}</button>`).join('')+`<h2>${t('saved')}</h2>`+(S.presets.map(p=>`<div class="card row"><div class="grow"><b>${esc(p.name)}</b><br><small>${Object.entries(p.map).filter(e=>e[1]).map(([i,c])=>esc(rn(i))+(c>1?'×'+c:'')).join(', ')}</small></div><button class="btn sm" data-a="ap" data-id="${p.id}">${t('apply')}</button><button class="sq" data-a="dp" data-id="${p.id}">✕</button></div>`).join('')||`<p class="mu">${t('empty')}</p>`)}
-function dash(){const g=S.game;if(!g)return home();const vic=E.victory(g.players,S.roles),tab=S.dt;
+function dealView(){const g=S.game;if(!g||!g.deal)return home();const D=g.deal,n=g.players.length,p=g.players[D.cur]||{},v=D.view;let b='';
+ const prog=`<div class="prog"><i style="width:${Math.round(D.cur/n*100)}%"></i></div>`;
+ if(v==='pass')b=`<div class="deal"><p class="mu">${t('passto')}</p><h1 class="dname">${esc(p.name)}</h1><div class="backcard">${back(190)}</div><p class="mu">${t('keepsecret')}</p><button class="btn big" data-a="dr">${t('imready',esc(p.name))}</button><small class="mu">${D.cur+1} / ${n}</small></div>`;
+ if(v==='pick'){b=`<div class="deal"><h2 class="dn">${esc(p.name)}</h2><p class="mu">${t('pickcard')}</p><div class="cards">${D.deck.map((_,i)=>D.taken[i]!==undefined?'<div class="ck gone"></div>':`<button class="ck" data-a="dp" data-i="${i}">${back(90)}<span>${i+1}</span></button>`).join('')}</div><button class="btn g" data-a="drest">${t('dealrest')}</button></div>`}
+ if(v==='reveal'){const r=S.rb[p.role];b=`<div class="deal"><div class="flip"><div class="fc"><div class="face fb">${back(260)}</div><div class="face ff">${tile(r,260)}</div></div></div><h2 class="dn">${esc(rn(r.id))}</h2><p>${badge(r)}</p><div class="card">${esc(r.desc)}</div><button class="btn" data-a="dh">${t('hidepass')}</button></div>`}
+ if(v==='done')b=`<div class="deal"><h2 class="dn">${t('alldone')}</h2><div class="backcard">${back(150)}</div><button class="btn big" data-a="dgo">${ico('moon',22)} ${t('startnight')}</button></div>`;
+ return hdr(t('new'))+prog+b}
+function dash(){const g=S.game;if(!g)return home();if(g.deal)return dealView();const vic=E.victory(g.players,S.roles),tab=S.dt;
  const tabs=['players','night','log'].map(k=>`<span role="button" class="${tab===k?'on':''}" data-a="dt" data-id="${k}">${t(k==='night'?'order':k)}</span>`).join('');let body='';
  const rl=p=>S.show?esc(rn(p.role)):'<span class="hide">••••••</span>';
  if(tab==='players')body=`<button class="btn g sm" data-a="show">${ico('eye',18)} ${t(S.show?'hide':'show')}</button>`+g.players.map((p,i)=>{const r=S.rb[p.role];return`<div class="card ${p.alive?'':'dead'}"><div class="row">${S.show||!p.alive?tile(r,46):back(46)}<div class="grow"><b class="nm" data-a="ren" data-i="${i}">${esc(p.name)}</b><br>${rl(p)} ${S.show||!p.alive?`<span class="badge ${TC[r.team]}">${t(r.team)}</span>`:''}</div><button class="btn sm ${p.alive?'':'g'}" data-a="tog" data-i="${i}">${t(p.alive?'kill':'revive')}</button></div>
@@ -59,13 +68,13 @@ function dash(){const g=S.game;if(!g)return home();const vic=E.victory(g.players
  <div class="bar"><div class="row"><button class="btn" style="margin:0" data-a="nx">${t('next')}</button><button class="btn g" style="margin:0;width:auto" data-a="fin">${t('end')}</button></div></div>`}
 function history(){return hdr(t('history'))+(S.hist.map(g=>`<div class="card"><b>${new Date(g.ended).toLocaleString(S.lang)}</b><br>${g.players.length} ${t('players')} · ${t('winner')}: ${g.winner==='manual'?t('manual'):t({village:'vwin',wolves:'wwin',solo:'swin',none:'manual'}[g.winner])} · ${Math.max(1,Math.round((g.ended-g.created)/60000))} min · ${g.turn}<br><small>${g.players.map(p=>esc(p.name)+' ('+esc(rn(p.role))+(p.alive?'':' †')+')').join(', ')}</small></div>`).join('')||`<p class="mu">${t('empty')}</p>`)}
 function settings(){return hdr(t('settings'))+`<div class="card"><label>${t('lang')}</label><select data-a="lang">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${k===S.lang?'selected':''}>${v}</option>`).join('')}</select></div>
- <button class="btn g" data-a="exp">${t('exp')}</button><label class="btn g" style="cursor:pointer">${t('imp')}<input type="file" accept=".json,application/json" data-a="imp" hidden></label><button class="btn g" data-a="rst" style="color:#ff8a8d">${t('reset')}</button><p class="mu" style="text-align:center">WOLF v1.0.3</p>`}
+ <button class="btn g" data-a="exp">${t('exp')}</button><label class="btn g" style="cursor:pointer">${t('imp')}<input type="file" accept=".json,application/json" data-a="imp" hidden></label><button class="btn g" data-a="rst" style="color:#ff8a8d">${t('reset')}</button><p class="mu" style="text-align:center">WOLF v1.0.4</p>`}
 function view(){const h=location.hash.slice(2).split('/'),r=h[0]||'home';document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
- const m={home,new:newGame,roles:rolesView,role:()=>roleView(h[1]),presets:presetsView,dash,history,settings};$('#app').innerHTML=(m[r]||home)();if(r==='roles')fillRoles();window.scrollTo(0,0)}
+ const m={home,deal:dealView,new:newGame,roles:rolesView,role:()=>roleView(h[1]),presets:presetsView,dash,history,settings};$('#app').innerHTML=(m[r]||home)();if(r==='roles')fillRoles();window.scrollTo(0,0);if(r==='deal')setTimeout(()=>{const f=document.querySelector('.fc');f&&f.classList.add('on')},150)}
 const re=()=>{const y=scrollY;view();scrollTo(0,y)};
-function startGame(){const d=S.d,names=d.players.map(p=>p.trim());
- S.game={id:'g'+Date.now(),status:'active',created:Date.now(),players:E.assign(names,d.map),rules:{...d.rules},phase:'night',turn:1,order:null,done:{},log:[]};
- lg(t('ev_start'));sg();location.hash='#/dash'}
+function startGame(){const d=S.d,names=d.players.map(p=>p.trim()),deck=E.shuffle(Object.entries(d.map).flatMap(([id,c])=>Array(c).fill(id)));
+ S.game={id:'g'+Date.now(),status:'active',created:Date.now(),players:names.map((name,i)=>({id:i,name,role:null,alive:true,hist:[]})),rules:{...d.rules},phase:'night',turn:1,order:null,done:{},log:[],deal:{deck,taken:{},cur:0,view:'pass'}};
+ sg();location.hash='#/deal'}
 async function exportBackup(){const name='wolf-backup-'+new Date().toISOString().slice(0,10)+'.json',json=JSON.stringify(await DB.dump());
  const SH=plug('Share');
  if(SH){try{await SH.share({title:name,text:json,dialogTitle:name});return}catch(e){if(/cancel/i.test(String(e&&e.message||e)))return}}
@@ -73,8 +82,8 @@ async function exportBackup(){const name='wolf-backup-'+new Date().toISOString()
 function backButton(){const A=plug('App');if(!A)return;
  A.addListener('backButton',()=>{const h=location.hash;if(!h||h==='#/'||h==='#')return A.exitApp();if(h==='#/dash')location.hash='#/';else if(history.length>1)history.back();else location.hash='#/'})}
 function intro(){const d=document.createElement('div');d.id='intro';
- d.innerHTML=`<div class="im"></div><div class="fog"></div><div class="fog f2"></div><img src="logo.png" alt=""><h1>${[...'WOLF'].map((c,i)=>`<span style="animation-delay:${1.0+i*.18}s">${c}</span>`).join('')}</h1><p>${t('sub')}</p>`;
- document.body.appendChild(d);const x=()=>{d.classList.add('out');setTimeout(()=>d.remove(),600)};d.onclick=x;setTimeout(x,3200)}
+ d.innerHTML=`<div class="stars"></div><div class="im"></div><div class="fog"></div><div class="fog f2"></div><div class="flip big"><div class="fc auto"><div class="face fb">${back(210)}</div><div class="face ff"><img class="art" src="logo.png" width="210" height="210" alt=""></div></div></div><h1>${[...'WOLF'].map((c,i)=>`<span style="animation-delay:${1.9+i*.16}s">${c}</span>`).join('')}</h1><p>${t('sub')}</p>`;
+ document.body.appendChild(d);const x=()=>{d.classList.add('out');setTimeout(()=>d.remove(),600)};d.onclick=x;setTimeout(x,4200)}
 async function setLang(l){S.lang=l;t=makeT(l);await DB.put('settings',{id:'lang',v:l});re()}
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el||el.tagName==='SELECT'||el.tagName==='INPUT')return;const a=el.dataset.a,id=el.dataset.id,i=+el.dataset.i,d=S.d,g=S.game;
  if(a==='nt'){S.nt=id}
@@ -84,6 +93,11 @@ document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]'
  else if(a==='reroll'){regen();sd()}
  else if(a==='savep'){const n=prompt(t('pname'));if(!n)return;const p={id:'p'+Date.now(),name:n.slice(0,40),map:{...d.map},rules:{...d.rules}};await DB.put('presets',p);S.presets.push(p)}
  else if(a==='go'){if(E.validate(d,S.roles).errors.length)return;if(g&&!confirm(t('sure')))return;if(g){g.status='finished';g.ended=Date.now();g.winner='manual';await sg();S.hist.unshift(g)}return startGame()}
+ else if(a==='dr'){g.deal.view='pick';await sg()}
+ else if(a==='dp'){const D=g.deal;g.players[D.cur].role=D.deck[i];D.taken[i]=D.cur;D.view='reveal';await sg()}
+ else if(a==='dh'){const D=g.deal;D.cur++;D.view=D.cur>=g.players.length?'done':'pass';await sg()}
+ else if(a==='drest'){const D=g.deal,left=E.shuffle(D.deck.map((_,k)=>k).filter(k=>D.taken[k]===undefined));for(let k=D.cur;k<g.players.length;k++){const c=left.pop();g.players[k].role=D.deck[c];D.taken[c]=k}D.cur=g.players.length;D.view='done';await sg()}
+ else if(a==='dgo'){delete g.deal;lg(t('ev_start'));await sg();location.hash='#/dash';return}
  else if(a==='f'){const k=el.dataset.k,v=el.dataset.v;S.f[k]=S.f[k]===v?'':v}
  else if(a==='bp'){d.preset=id;d.rules={...d.rules};regen();S.nt='roles';sd();location.hash='#/new';return}
  else if(a==='ap'){const p=S.presets.find(x=>x.id===id),n=Object.values(p.map).reduce((x,y)=>x+y,0);while(d.players.length<n)d.players.push(t('player')+' '+(d.players.length+1));d.players.length=Math.max(4,n);d.map={...p.map};d.rules={...p.rules};d.manual=true;S.nt='roles';sd();location.hash='#/new';return}

@@ -2,8 +2,8 @@
 const byId=r=>Object.fromEntries(r.map(x=>[x.id,x]));
 export const wolvesFor=n=>Math.max(1,Math.round(n/4));
 export const shuffle=(a,rng=Math.random)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const PRE={beginner:['voyante','sorciere','chasseur'],classic:['voyante','sorciere','chasseur','cupidon','petite-fille'],
- advanced:['voyante','sorciere','chasseur','cupidon','petite-fille','salvateur','ancien','idiot','bouc','corbeau','renard','montreur','chevalier','comedien','ange']};
+const PRE={beginner:['voyante','chasseur','sorciere'],classic:['voyante','sorciere','chasseur','salvateur','ancien'],
+ advanced:['voyante','sorciere','chasseur','salvateur','ancien','enfant-sauvage','comedien','flute']};
 export const PRESETS=['classic','beginner','advanced','chaos'];
 /** Role map {id:count} for a built-in preset and player count. Always sums to n. */
 export function presetMap(name,n,roles,rng=Math.random){
